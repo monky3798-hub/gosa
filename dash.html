@@ -1,0 +1,530 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>해양사고 현황 대시보드</title>
+  <style>
+    :root {
+      --bg: #f4f7f9;
+      --panel: #ffffff;
+      --ink: #17202a;
+      --muted: #617182;
+      --line: #d9e2ea;
+      --teal: #087f8c;
+      --coral: #d95f4f;
+      --highlight: #fff2b8;
+      --shadow: 0 10px 24px rgba(26, 52, 78, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Malgun Gothic", "Apple SD Gothic Neo", Arial, sans-serif;
+      line-height: 1.5;
+    }
+
+    .topbar {
+      background: #123d64;
+      color: #fff;
+      border-bottom: 5px solid var(--teal);
+    }
+
+    .topbar-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 22px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 25px;
+      font-weight: 800;
+    }
+
+    .agency {
+      padding: 7px 12px;
+      border: 1px solid rgba(255,255,255,.35);
+      border-radius: 4px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    main {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 24px 20px 40px;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: minmax(220px, 280px) minmax(220px, 320px) 1fr;
+      gap: 14px;
+      align-items: end;
+      margin-bottom: 18px;
+    }
+
+    .field {
+      display: grid;
+      gap: 7px;
+    }
+
+    label {
+      color: #314457;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    select, input {
+      width: 100%;
+      min-height: 44px;
+      border: 1px solid #b9c8d6;
+      border-radius: 6px;
+      background: #fff;
+      color: var(--ink);
+      font: inherit;
+      padding: 9px 11px;
+    }
+
+    .status {
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      color: var(--muted);
+      font-size: 14px;
+      text-align: right;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: 1.1fr 1fr 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .metric {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      padding: 16px;
+    }
+
+    .metric-label {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .metric-value {
+      margin-top: 8px;
+      font-size: 30px;
+      font-weight: 800;
+    }
+
+    .metric-note {
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .content-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(360px, .95fr);
+      gap: 18px;
+    }
+
+    section {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .section-head {
+      padding: 15px 16px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 18px;
+    }
+
+    .subtle {
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+
+    .type-list {
+      padding: 14px 16px 18px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 92px 1fr 72px;
+      gap: 10px;
+      align-items: center;
+      min-height: 34px;
+    }
+
+    .type-name {
+      font-weight: 700;
+      color: #263646;
+    }
+
+    .bar-track {
+      height: 14px;
+      background: #e8eef3;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: inherit;
+      transition: width 180ms ease;
+    }
+
+    .bar-value {
+      text-align: right;
+      font-weight: 800;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 520px;
+    }
+
+    th, td {
+      padding: 11px 12px;
+      border-bottom: 1px solid #e5edf3;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    th:first-child, td:first-child {
+      text-align: center;
+      font-weight: 800;
+    }
+
+    th {
+      background: #eef3f7;
+      color: #23384d;
+      font-size: 13px;
+    }
+
+    tbody tr.selected {
+      background: #e9f6f7;
+      outline: 2px solid rgba(8,127,140,.22);
+      outline-offset: -2px;
+    }
+
+    tbody tr.search-hit {
+      background: var(--highlight);
+      outline: 2px solid rgba(196,138,18,.35);
+      outline-offset: -2px;
+    }
+
+    .type-table th:first-child,
+    .type-table td:first-child {
+      text-align: left;
+    }
+
+    @media (max-width: 880px) {
+      .topbar-inner {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .controls,
+      .summary-grid,
+      .content-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .status {
+        justify-content: flex-start;
+        text-align: left;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <h1>연도별·유형별 해양사고 현황 대시보드</h1>
+      <div class="agency">해양수산부 정보화담당관실</div>
+    </div>
+  </header>
+
+  <main>
+    <div class="controls">
+      <div class="field">
+        <label for="yearSelect">연도 선택</label>
+        <select id="yearSelect"></select>
+      </div>
+      <div class="field">
+        <label for="yearSearch">연도 검색</label>
+        <input id="yearSearch" type="search" inputmode="numeric" maxlength="4" placeholder="예: 2011">
+      </div>
+      <div id="searchStatus" class="status" aria-live="polite">
+        검색어를 입력하면 해당 연도 행이 강조됩니다.
+      </div>
+    </div>
+
+    <div class="summary-grid">
+      <article class="metric">
+        <div class="metric-label">선택 연도</div>
+        <div id="selectedYear" class="metric-value">-</div>
+        <div class="metric-note">드롭다운 기준</div>
+      </article>
+      <article class="metric">
+        <div class="metric-label">전체 건수 합계</div>
+        <div id="totalCount" class="metric-value">-</div>
+        <div class="metric-note">선택 연도 총계</div>
+      </article>
+      <article class="metric">
+        <div class="metric-label">최다 유형</div>
+        <div id="topType" class="metric-value">-</div>
+        <div id="topTypeCount" class="metric-note">-</div>
+      </article>
+      <article class="metric">
+        <div class="metric-label">전체 기간 총계</div>
+        <div id="periodTotal" class="metric-value">-</div>
+        <div class="metric-note">1998~2012년</div>
+      </article>
+    </div>
+
+    <div class="content-grid">
+      <section>
+        <div class="section-head">
+          <h2>선택 연도 사고유형별 건수</h2>
+          <div id="typeSubtitle" class="subtle">표와 막대 그래프로 표시</div>
+        </div>
+        <div id="typeBars" class="type-list"></div>
+        <div class="table-wrap">
+          <table class="type-table">
+            <thead>
+              <tr>
+                <th>사고유형</th>
+                <th>건수</th>
+                <th>구성비</th>
+              </tr>
+            </thead>
+            <tbody id="typeTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section>
+        <div class="section-head">
+          <h2>연도별 해양사고 현황</h2>
+          <div class="subtle">검색한 연도와 선택 연도가 표에서 강조됩니다.</div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>연도</th>
+                <th>총계</th>
+                <th>충돌</th>
+                <th>접촉</th>
+                <th>좌초</th>
+                <th>전복</th>
+                <th>화재폭발</th>
+                <th>침몰</th>
+                <th>기관손상</th>
+              </tr>
+            </thead>
+            <tbody id="yearTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const marineAccidents = [
+      { year: 1998, total: 772, collision: 147, contact: 5, grounding: 77, capsize: 14, fireExplosion: 60, sinking: 84, engineDamage: 242 },
+      { year: 1999, total: 849, collision: 173, contact: 2, grounding: 68, capsize: 27, fireExplosion: 67, sinking: 90, engineDamage: 269 },
+      { year: 2000, total: 634, collision: 130, contact: 11, grounding: 58, capsize: 19, fireExplosion: 48, sinking: 63, engineDamage: 196 },
+      { year: 2001, total: 610, collision: 141, contact: 15, grounding: 60, capsize: 21, fireExplosion: 62, sinking: 72, engineDamage: 135 },
+      { year: 2002, total: 557, collision: 184, contact: 13, grounding: 58, capsize: 29, fireExplosion: 42, sinking: 55, engineDamage: 110 },
+      { year: 2003, total: 531, collision: 182, contact: 9, grounding: 65, capsize: 22, fireExplosion: 53, sinking: 50, engineDamage: 57 },
+      { year: 2004, total: 804, collision: 210, contact: 12, grounding: 75, capsize: 35, fireExplosion: 57, sinking: 69, engineDamage: 147 },
+      { year: 2005, total: 658, collision: 172, contact: 10, grounding: 46, capsize: 22, fireExplosion: 71, sinking: 45, engineDamage: 166 },
+      { year: 2006, total: 657, collision: 167, contact: 17, grounding: 66, capsize: 16, fireExplosion: 41, sinking: 25, engineDamage: 195 },
+      { year: 2007, total: 566, collision: 148, contact: 9, grounding: 39, capsize: 21, fireExplosion: 37, sinking: 19, engineDamage: 185 },
+      { year: 2008, total: 480, collision: 125, contact: 15, grounding: 32, capsize: 8, fireExplosion: 25, sinking: 18, engineDamage: 145 },
+      { year: 2009, total: 723, collision: 160, contact: 10, grounding: 43, capsize: 18, fireExplosion: 34, sinking: 22, engineDamage: 253 },
+      { year: 2010, total: 737, collision: 174, contact: 22, grounding: 64, capsize: 17, fireExplosion: 25, sinking: 22, engineDamage: 236 },
+      { year: 2011, total: 946, collision: 208, contact: 23, grounding: 64, capsize: 38, fireExplosion: 57, sinking: 27, engineDamage: 261 },
+      { year: 2012, total: 726, collision: 157, contact: 21, grounding: 53, capsize: 25, fireExplosion: 55, sinking: 26, engineDamage: 178 }
+    ];
+
+    const typeColumns = [
+      { key: "collision", label: "충돌", color: "#174a7c" },
+      { key: "contact", label: "접촉", color: "#087f8c" },
+      { key: "grounding", label: "좌초", color: "#c48a12" },
+      { key: "capsize", label: "전복", color: "#d95f4f" },
+      { key: "fireExplosion", label: "화재폭발", color: "#7b5aa6" },
+      { key: "sinking", label: "침몰", color: "#2c7a4b" },
+      { key: "engineDamage", label: "기관손상", color: "#596a78" }
+    ];
+
+    const yearSelect = document.querySelector("#yearSelect");
+    const yearSearch = document.querySelector("#yearSearch");
+    const searchStatus = document.querySelector("#searchStatus");
+    const selectedYear = document.querySelector("#selectedYear");
+    const totalCount = document.querySelector("#totalCount");
+    const topType = document.querySelector("#topType");
+    const topTypeCount = document.querySelector("#topTypeCount");
+    const periodTotal = document.querySelector("#periodTotal");
+    const typeSubtitle = document.querySelector("#typeSubtitle");
+    const typeBars = document.querySelector("#typeBars");
+    const typeTableBody = document.querySelector("#typeTableBody");
+    const yearTableBody = document.querySelector("#yearTableBody");
+
+    const formatNumber = (value) => value.toLocaleString("ko-KR");
+    const formatPercent = (value) => `${value.toFixed(1)}%`;
+
+    function initYearOptions() {
+      marineAccidents.forEach((row) => {
+        const option = document.createElement("option");
+        option.value = row.year;
+        option.textContent = `${row.year}년`;
+        yearSelect.appendChild(option);
+      });
+      yearSelect.value = "2011";
+    }
+
+    function getTypeRows(row) {
+      return typeColumns
+        .map((type) => ({
+          ...type,
+          count: row[type.key],
+          share: row.total > 0 ? (row[type.key] / row.total) * 100 : 0
+        }))
+        .sort((a, b) => b.count - a.count);
+    }
+
+    function renderSummary(row) {
+      const typeRows = getTypeRows(row);
+      const leader = typeRows[0];
+
+      selectedYear.textContent = `${row.year}년`;
+      totalCount.textContent = `${formatNumber(row.total)}건`;
+      topType.textContent = leader.label;
+      topTypeCount.textContent = `${formatNumber(leader.count)}건, ${formatPercent(leader.share)}`;
+      periodTotal.textContent = `${formatNumber(marineAccidents.reduce((sum, item) => sum + item.total, 0))}건`;
+      typeSubtitle.textContent = `${row.year}년 총 ${formatNumber(row.total)}건 기준`;
+    }
+
+    function renderTypeView(row) {
+      const typeRows = getTypeRows(row);
+      const maxCount = Math.max(...typeRows.map((item) => item.count));
+
+      typeBars.innerHTML = "";
+      typeTableBody.innerHTML = "";
+
+      typeRows.forEach((item) => {
+        const barRow = document.createElement("div");
+        barRow.className = "bar-row";
+        barRow.innerHTML = `
+          <div class="type-name">${item.label}</div>
+          <div class="bar-track" aria-hidden="true">
+            <div class="bar-fill" style="width: ${(item.count / maxCount) * 100}%; background: ${item.color};"></div>
+          </div>
+          <div class="bar-value">${formatNumber(item.count)}</div>
+        `;
+        typeBars.appendChild(barRow);
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${item.label}</td>
+          <td>${formatNumber(item.count)}</td>
+          <td>${formatPercent(item.share)}</td>
+        `;
+        typeTableBody.appendChild(tr);
+      });
+    }
+
+    function renderYearTable() {
+      const searchYear = yearSearch.value.trim();
+      const selected = Number(yearSelect.value);
+
+      yearTableBody.innerHTML = "";
+
+      marineAccidents.forEach((row) => {
+        const tr = document.createElement("tr");
+        tr.dataset.year = row.year;
+
+        if (row.year === selected) tr.classList.add("selected");
+        if (searchYear.length > 0 && String(row.year) === searchYear) tr.classList.add("search-hit");
+
+        tr.innerHTML = `
+          <td>${row.year}</td>
+          <td>${formatNumber(row.total)}</td>
+          <td>${formatNumber(row.collision)}</td>
+          <td>${formatNumber(row.contact)}</td>
+          <td>${formatNumber(row.grounding)}</td>
+          <td>${formatNumber(row.capsize)}</td>
+          <td>${formatNumber(row.fireExplosion)}</td>
+          <td>${formatNumber(row.sinking)}</td>
+          <td>${formatNumber(row.engineDamage)}</td>
+        `;
+        yearTableBody.appendChild(tr);
+      });
+
+      updateSearchStatus();
+    }
+
+    function updateSearchStatus() {
+      const query = yearSearch.value.trim();
+
+      if (!query) {
+        searchStatus.textContent = "검색어를 입력하면 해당 연도 행이 강조됩니다.";
+        return;
+      }
+
+      const found = marineAccidents.some((row) => String(row.year) === query);
+      searchStatus.textContent = found
+        ? `${query}년 행이 노란색으로 강조되었습니다.`
+        : `${query}년 데이터가 없습니다.`;
+    }
+
+    function updateDashboard() {
+      const row = marineAccidents.find((item) => item.year === Number(yearSelect.value));
+      if (!row) return;
+
+      renderSummary(row);
+      renderTypeView(row);
+      renderYearTable();
+    }
+
+    yearSelect.addEventListener("change", updateDashboard);
+    yearSearch.addEventListener("input", renderYearTable);
+
+    initYearOptions();
+    updateDashboard();
+  </script>
+</body>
+</html>
